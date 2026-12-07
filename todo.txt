@@ -1,10 +1,7 @@
--Set Frequency at Trill Clk Triggers in Voice::Process()?
--Fix the frequency jump that happens when switching to reso
-
--Audio In:
-envelope follower that modulates mod-depth?
-ring modulates with pre effect output
+-Implement level control by holding P01 and tapping P10 / P11
+-Implement octave control by holding P01 and tapping P00 / P02
+-Implement audio in ring modulates with pre effect output
 
 -Implement MIDI Notes and CC
 -Remove all unused functions and variables
--implement oldest voice stealing instead of lastPlayed
+-Implement oldest voice stealing instead of lastPlayed

@@ -5,7 +5,7 @@
 // Global Voice Information
 constexpr uint8_t NUM_VOICES = 5;
 constexpr float MIN_TRILL_FREQ  = 0.2f;   
-constexpr float MAX_TRILL_FREQ  = 40.0f;  
+constexpr float MAX_TRILL_FREQ  = 60.0f;  
 constexpr float MIN_OSC_FREQ  = 30.0f;   
 constexpr float MAX_OSC_FREQ  = 1000.0f; 
 

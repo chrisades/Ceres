@@ -1,6 +1,5 @@
 #include <math.h>
 #include "TrillClock.h"
-#include "daisysp.h"
 
 using namespace daisysp;
 
@@ -15,16 +14,18 @@ void TrillClock::Init(float freq, float sampleRate)
 
 std::array<uint8_t, 2> TrillClock::Process()
 {
-    if (retrig) {
-        retrig = false;
-        return {1, 0};
-    }
-
     phs_ += phsInc_;
+    phs2_ += phsInc_;
 
     uint8_t clk2 = 0;
     if(phs_ >= distance_) {
+        phs2_ -= distance_;
         clk2 = 1;
+    }
+
+    if (retrig) {
+        retrig = false;
+        clk2 = 0;
     }
 
     if(phs_ >= TWOPI_F) {

@@ -62,7 +62,7 @@ struct VoiceParams {
     float fxAmt = 0.0f;
     uint8_t touchEnvMode = TOUCH_ENV_SLOW;
     uint8_t trillEnvMode = TRILL_ENV_SHAPE_2;
-    uint8_t trackingMode = TRACKING_BOTH;
+    uint8_t trackingMode = TRACKING_OSC;
     uint8_t morphMode = PD_MODE_1;
     uint8_t modMode = MOD_MODE_1;
     uint8_t trillTrigMode = TRILL_TRIG_MODE_1;
@@ -185,4 +185,10 @@ class Voice {
 
         float trillEnvALevel = 1.0f;
         float trillEnvBLevel = 1.0f;
+
+        float trillEnvAtkB = 0.001f;
+        float trillEnvDecB = 0.001f;
+        float retriggerGain = 1.0f;
+        float retriggerGainTarget = 1.0f;
+        float retriggerSmoothCoef;
 };

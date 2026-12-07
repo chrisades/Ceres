@@ -40,6 +40,7 @@ private:
     float delTime2 = 1.0f;
 
     float smoothCoef;
+    float delSmoothCoef;
 
     WhiteNoise noise;
 

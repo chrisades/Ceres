@@ -33,7 +33,8 @@ void Voice::Init(float sampleRate, size_t blockSize)
 
     //Smooth Coeffs
     smoothCoef = 1.0f / (0.05f * sampleRate);
-    mixSmoothCoef = 1.0f / (0.0001f * sampleRate);
+    retriggerSmoothCoef = 1.0f / (0.1f * sampleRate);
+    mixSmoothCoef = 1.0f / (0.004f * sampleRate);
     panSmoothCoef = 1.0f / (0.3f * sampleRate);
     xFadeSmoothCoef = 1.0f / (0.005f * sampleRate);
 
@@ -73,8 +74,8 @@ void Voice::UpdateParams(const VoiceParams& params)
             widthBMod = 0.0f;
             break;
         case (MOD_MODE_2):
-            rungModA = exp2f((rungOutA) * 2.0f * modDepth);
-            rungModB = exp2f((rungOutB) * 2.0f * modDepth);
+            rungModA = exp2f((rungOutA) * 1.0f * modDepth);
+            rungModB = exp2f((rungOutB) * 1.0f * modDepth);
             fmodA = 1.0f;
             fmodB = 1.0f;
             fmodTrill = 1.0f;
@@ -82,11 +83,11 @@ void Voice::UpdateParams(const VoiceParams& params)
             widthBMod = 0.0f;
             break;
         case (MOD_MODE_3):
-            rungModA = exp2f((rungOutA) * 4.0f * modDepth);
-            rungModB = exp2f((rungOutB) * -4.0f * modDepth);
-            fmodA = exp2f((oscBValue * params_.widthB) * 4.0f * modDepth);
-            fmodB = exp2f((oscAValue * params_.widthA) * -4.0f * modDepth);
-            fmodTrill = exp2f((rungOutA + rungOutB) * 2.0f * modDepth * modDepth);
+            rungModA = exp2f((rungOutA) * 2.0f * modDepth);
+            rungModB = exp2f((rungOutB) * -2.0f * modDepth);
+            fmodA = exp2f((oscBValue * params_.widthB) * 3.0f * modDepth);
+            fmodB = exp2f((oscAValue * params_.widthA) * -3.0f * modDepth);
+            fmodTrill = exp2f(((1.0f + rungOutA) + (1.0f + rungOutB)) * modDepth * modDepth);
             widthAMod = 0.0f;
             widthBMod = 0.0f;
             break;
@@ -132,8 +133,8 @@ void Voice::UpdateParams(const VoiceParams& params)
 
     float trillEnvAtkA = fmaxf(skewAtk * baseWidthA, 0.00003f);
     float trillEnvDecA = fmaxf(skewDec * baseWidthA, 0.00003f);
-    float trillEnvAtkB = fmaxf(skewAtk * baseWidthB, 0.00003f);
-    float trillEnvDecB = fmaxf(skewDec * baseWidthB, 0.00003f);
+    trillEnvAtkB = fmaxf(skewAtk * baseWidthB, 0.00003f);
+    trillEnvDecB = fmaxf(skewDec * baseWidthB, 0.00003f);
 
     trillEnvA.SetTime(ADENV_SEG_ATTACK, trillEnvAtkA);
     trillEnvA.SetTime(ADENV_SEG_DECAY, trillEnvDecA);
@@ -158,15 +159,18 @@ void Voice::UpdateParams(const VoiceParams& params)
 float Voice::Process(float noise)
 {
 
-    if (resetTrillClk) { trillClk.Reset(); }
+    if (resetTrillClk) { 
+        trillClk.Reset();                
+        retriggerGainTarget = 0.0f;
+    } 
 
     auto trillClkVal = trillClk.Process();
     if ((trillClkVal[0] == 1) && (lastTrillClkVal[0] == 0)) {
 
-        runglerB.setThreshold(-1.0f + params_.widthB * 2.0f);
+        runglerA.setThreshold(-1.0f + params_.widthB * 2.0f);
         runglerA.shift(oscAValue);        
 
-        if (runglerA.getFirstBit()) { rungOutA = runglerA.getOutput(); }  
+        if (runglerA.getFirstBit()) { rungOutA = -1.0f + 2.0f * runglerA.getOutput() + 0.2f; }  
         switch (params_.trillTrigMode) {
             case (TRILL_TRIG_MODE_1):
                 trillEnvA.Trigger();
@@ -176,25 +180,25 @@ float Voice::Process(float noise)
                 break;
         }
     }
-    if ((trillClkVal[1] == 1) && (lastTrillClkVal[1] == 0)) {
+    if (((trillClkVal[1] == 1) && (lastTrillClkVal[1] == 0))) {
 
         runglerB.setThreshold(-1.0f + params_.widthA * 2.0f);
-
         runglerB.shift(oscBValue);        
-        
-        if (runglerB.getFirstBit()) { rungOutB = runglerB.getOutput(); }
+        if (runglerB.getFirstBit()) { rungOutB = -1.0f + 2.0f * runglerB.getOutput() + 0.2f; }
+
+        // trillEnvB.SetTime(ADENV_SEG_ATTACK, trillEnvAtkB);
+        // trillEnvB.SetTime(ADENV_SEG_DECAY, trillEnvDecB);
 
         switch (params_.trillTrigMode) {
             case (TRILL_TRIG_MODE_1):
-                trillEnvB.Trigger();
+                if (touchEnvLevel > 0.01f) { trillEnvB.Trigger(); retriggerGainTarget = 1.0f; }
                 break;
             case (TRILL_TRIG_MODE_2):
-                if (runglerB.getFirstBit()) { trillEnvB.Trigger(); }
+                if (runglerB.getFirstBit() && touchEnvLevel > 0.01f) { trillEnvB.Trigger(); retriggerGainTarget = 1.0f; }
                 break;
         }
     }
     lastTrillClkVal = trillClkVal;
-    if (resetTrillClk) { resetTrillClk = false; }
 
     auto panClkVal = panClk.Process();
     if ((panClkVal == 1) && lastPanClkVal == 0) {
@@ -207,9 +211,7 @@ float Voice::Process(float noise)
     lastPanClkVal = panClkVal;
     fonepole(panL, panLTarget, panSmoothCoef);
     fonepole(panR, panRTarget, panSmoothCoef);
-
     fonepole(modDepth, params_.modDepth * modMult, smoothCoef);
-
     fonepole(morph, params_.morph, smoothCoef);
 
     touchEnvLevel = touchEnv.Process(gate);
@@ -222,7 +224,7 @@ float Voice::Process(float noise)
             morphModB = modDepth * trillEnvBLevel;
             break;
         case (MOD_MODE_2):
-            morphModA = modDepth * 0.0f;
+            morphModA = modDepth * 0.0f; 
             morphModB = modDepth * 0.0f;
             break;
         case (MOD_MODE_3):
@@ -230,8 +232,11 @@ float Voice::Process(float noise)
             morphModB = modDepth * 0.0f;
             break;
     }
-    mA = fclamp(morph + morphModA, 0.0f, 1.0f);
-    mB = fclamp(morph + morphModB, 0.0f, 1.0f);
+    // mA = fclamp(morph + morphModA, 0.0f, 1.0f);
+    // mB = fclamp(morph + morphModB, 0.0f, 1.0f);
+    fonepole(mA, fclamp(morph + morphModA, 0.0f, 1.0f), smoothCoef);
+    fonepole(mB, fclamp(morph + morphModB, 0.0f, 1.0f), smoothCoef);
+
     oscA.SetPhaseDistortion(mA);
     oscB.SetPhaseDistortion(mB);
 
@@ -239,7 +244,10 @@ float Voice::Process(float noise)
     oscBValue = oscB.Process();
 
     float outA = trillEnvALevel * oscAValue;
-    float outB = trillEnvBLevel * oscBValue;
+
+    retriggerGain += (retriggerGainTarget - retriggerGain) * retriggerSmoothCoef;
+    float outB = trillEnvBLevel * oscBValue * retriggerGain;
+
     float oscMix = xFade.Process(outA, outB);
 
     float filtered = 0.1f * XOR16f(oscAValue, oscBValue) + 0.9f * filt.Process(noise);
@@ -270,6 +278,8 @@ float Voice::Process(float noise)
             }
         }
     }
+
+    if (resetTrillClk) { resetTrillClk = false; }
 
     return out;
 }

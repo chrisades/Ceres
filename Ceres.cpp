@@ -4,7 +4,7 @@
 #include "Synth.h"
 #include "Log.h"
 
-const char* USBD_MANUFACTURER_STRING = "ChrisAdes";
+const char* USBD_MANUFACTURER_STRING = "VoltArcana";
 const char* USBD_PRODUCT_STRING_HS = "Ceres";
 const char* USBD_PRODUCT_STRING_FS = "Ceres";
 

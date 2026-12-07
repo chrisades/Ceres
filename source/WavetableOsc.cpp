@@ -63,6 +63,8 @@ float WavetableOsc::ProcessWithoutPD()
 void WavetableOsc::SetFreq(float freq_)
 {
     freq = freq_;
+    // if (freq_ <= 40.0f) { freq = 40.0f; }
+    // else if (freq_ >= 8000.0f) { freq = 8000.0f; }
     indexIncrement = k1 * freq;
 }
 
@@ -188,13 +190,13 @@ float WavetableOsc::KneeDistortXY(float phase_)
 float WavetableOsc::ResoDistort(float phase_)
 {
     // pd goes from 0 to 1
-    float Nmax = fmaxf(1.0f, 6460.0f / freq); // fc = 3.23 * 2000 = 6460 (largest N before sounding bad at 2000Hz) at 48kHz
-    float N = 1.0f + pd * pd * (fminf(99.0f, Nmax) - 1.0f);
+    // float Nmax = fmaxf(1.0f, 6460.0f / freq); // fc = 3.23 * 2000 = 6460 (largest N before sounding bad at 2000Hz) at 48kHz
+    // float N = 1.0f + pd * pd * (fminf(99.0f, Nmax) - 1.0f);
+    // smoothN += smoothCoef * (N - smoothN);
+    // float x = smoothN * phase_;
 
-    smoothN += smoothCoef * (N - smoothN);
-    // float N = 1.0f + pd * pd * 99.0f;
-
-    float x = smoothN * phase_;
+    float N = 1.0f + pd * pd * 20.0f;
+    float x = N * phase_;
 
     SetAmp(1.0f - phase_);
 

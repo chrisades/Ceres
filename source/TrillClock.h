@@ -5,6 +5,7 @@ Adapted from DiaysSP Metro Class
 #pragma once
 #include <stdint.h>
 #include <array>
+#include "daisysp.h"
 
 namespace daisysp
 {
@@ -30,7 +31,7 @@ class TrillClock
 
     /** resets phase to 0
     */
-    inline void Reset() { phs_ = 0.0f; retrig = true;}
+    inline void Reset() { phs_ = TWOPI_F; phs2_ = 0.0f; retrig = true;}
     /** Sets frequency at which TrillClock module will run at.
     */
     void SetFreq(float freq);
@@ -46,6 +47,7 @@ class TrillClock
   private:
     float freq_;
     float phs_, sampleRate_, phsInc_;
+    float phs2_;
     float distance_;
     bool retrig;
 };

@@ -1,6 +1,4 @@
 #pragma once
-// #include <cmath>
-#include "daisysp.h"
 #include "Config.h"
 
 enum {
